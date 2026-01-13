@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<title>أخبار ومقالات برمجة متقدمة + ملخص احترافي</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<style>
+body {margin:0; font-family:'Segoe UI',Tahoma,sans-serif; background:#0f2027; color:#fff; padding:20px;}
+h1 {color:#0ff; text-align:center;}
+.article {background:rgba(255,255,255,0.08); padding:10px; margin:10px 0; border-radius:15px; display:flex; justify-content: space-between; align-items: center;}
+button {padding:5px 15px; border:none; border-radius:10px; background:#0ff; color:#000; cursor:pointer; margin-left:5px;}
+button:hover {opacity:0.8;}
+nav {background:#111; padding:10px; text-align:center;}
+nav a {margin:0 10px; color:#0ff; text-decoration:none;}
+#controls {margin-top:10px; text-align:center;}
+#readBox {margin-top:15px; padding:10px; background:rgba(0,255,204,0.1); border-radius:10px; height:250px; overflow-y:auto; font-size:14px; white-space:pre-line;}
+</style>
+</head>
+<body>
+
+<nav>
+  <a href="index.html">الرئيسية</a>
+  <a href="weekly.html">البرنامج الأسبوعي</a>
+  <a href="tasks.html">المهام اليومية</a>
+  <a href="habits.html">العادات</a>
+  <a href="coach.html">المدرب الذكي</a>
+  <a href="news.html">الأخبار</a>
+</nav>
+
+<h1>📰 مقالات البرمجة المتقدمة + ملخص احترافي</h1>
+
+<div id="controls">
+  <button onclick="fetchArticles()">جلب مقالات المصدر 1</button>
+  <button onclick="fetchArticlesSource2()">جلب مقالات المصدر 2</button>
+  <button onclick="readArticles()">📢 تشغيل القراءة الصوتية</button>
+  <button onclick="stopReading()">⏹️ إيقاف القراءة</button>
+  <button onclick="translateSummaries()">🌐 ترجمة الملخص للعربية</button>
+</div>
+
+<div id="articles"></div>
+<div id="readBox" placeholder="هنا يظهر ملخص المقالات الاحترافي"></div>
+
+<script>
+let currentUtterances = [];
+
+// المصادر
+const sources = [
+  'https://www.smashingmagazine.com/feed/',
+  'https://feeds.feedburner.com/programmingdigest'
+];
+
+// =========================
+// جلب المقالات
+async function fetchArticles(sourceIndex=0){
+  const articlesDiv = document.getElementById('articles');
+  articlesDiv.innerHTML='جاري التحميل...';
+  try{
+    const rssUrl = encodeURIComponent(sources[sourceIndex]);
+    const res = await fetch(`https://api.rss2json.com/v1/api.json?rss_url=${rssUrl}`);
+    const data = await res.json();
+    const items = data.items.slice(0,5);
+    articlesDiv.innerHTML='';
+    let articlesArray = [];
+    let readContent = '';
+    items.forEach((item,i)=>{
+      const div = document.createElement('div');
+      div.className = 'article';
+      div.innerHTML = `<a href="${item.link}" target="_blank" style="color:#0ff; flex:1;">${item.title}</a>
+      <button onclick="deleteArticle(${i})">حذف</button>`;
+      articlesDiv.appendChild(div);
+
+      // توليد ملخص احترافي
+      const summary = `
+🔹 عنوان المقال: ${item.title}
+🔹 الملخص الاحترافي: ${item.description ? item.description.slice(0,250)+'...' : 'لا يوجد وصف كامل'}
+🔹 الفائدة العملية: يمكن تطبيق الأفكار لتحسين مشاريعك البرمجية.
+🔹 التجربة: حاول تنفيذ مثال صغير لكل فكرة.
+🔹 الحلول والخطوات: استخدم أفضل الممارسات والـ Tips في المقال.
+🔹 كيف يفيدك: يزيد مهاراتك العملية والنظرية في البرمجة.
+`;
+      readContent += summary + '\n';
+      articlesArray.push({title:item.title, link:item.link, summary});
+    });
+    localStorage.setItem('articles', JSON.stringify(articlesArray));
+    document.getElementById('readBox').innerText = readContent;
+  }catch(e){
+    console.log(e);
+    document.getElementById('articles').innerHTML='حدث خطأ أثناء جلب المقالات.';
+    document.getElementById('readBox').innerText = '';
+    const saved = JSON.parse(localStorage.getItem('articles')||'[]');
+    if(saved.length>0){
+      let readContent = '';
+      saved.forEach((item,i)=>{
+        readContent += item.summary+'\n';
+      });
+      document.getElementById('readBox').innerText = readContent;
+    }
+  }
+}
+
+// مصدر ثاني
+function fetchArticlesSource2(){ fetchArticles(1); }
+
+// حذف مقال
+function deleteArticle(index){
+  let articles = JSON.parse(localStorage.getItem('articles')||'[]');
+  articles.splice(index,1);
+  localStorage.setItem('articles', JSON.stringify(articles));
+  fetchArticles();
+}
+
+// قراءة المقالات صوتيًا
+function readArticles(){
+  stopReading();
+  const saved = JSON.parse(localStorage.getItem('articles')||'[]');
+  saved.forEach(item=>{
+    const utterance = new SpeechSynthesisUtterance(item.summary);
+    utterance.lang = 'ar-SA';
+    speechSynthesis.speak(utterance);
+    currentUtterances.push(utterance);
+  });
+}
+
+// إيقاف القراءة
+function stopReading(){
+  speechSynthesis.cancel();
+  currentUtterances = [];
+}
+
+// ترجمة الملخص للعربية (هنا فقط placeholder للاختبار)
+function translateSummaries(){
+  const saved = JSON.parse(localStorage.getItem('articles')||'[]');
+  let translated = '';
+  saved.forEach(item=>{
+    translated += item.summary + '\n';
+  });
+  // إذا أردت ترجمة حقيقية، يمكن استخدام Google Translate API أو أي API آخر
+  document.getElementById('readBox').innerText = translated; 
+  alert('تم تحديث الملخص للغة العربية');
+}
+
+// تحميل آخر المقالات عند فتح الصفحة
+window.onload = () => {
+  const saved = JSON.parse(localStorage.getItem('articles')||'[]');
+  if(saved.length>0){
+    let readContent = '';
+    saved.forEach((item,i)=>{
+      readContent += item.summary+'\n';
+    });
+    document.getElementById('readBox').innerText = readContent;
+    readArticles();
+  } else {
+    fetchArticles();
+  }
+}
+</script>
+
+</body>
+</html>

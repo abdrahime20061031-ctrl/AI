@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<title>العادات الذكية</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<style>
+body {margin:0; font-family:'Segoe UI',Tahoma,sans-serif; background:#0f2027; color:#fff; padding:20px;}
+h1,h2 {color:#00ffcc; text-align:center;}
+input,button {margin:5px; padding:5px; border-radius:10px; border:none;}
+button {background:#00ffcc; color:#000; cursor:pointer;}
+button:hover {opacity:0.8;}
+.habit {background:rgba(255,255,255,0.1); padding:10px; margin:10px 0; border-radius:10px; display:flex; justify-content:space-between; align-items:center;}
+.xp-bar {background:rgba(255,255,255,0.1); border-radius:10px; overflow:hidden; height:20px; margin-top:5px;}
+.xp-fill {height:20px; background:linear-gradient(90deg,#00ffcc,#00ccff); width:0%;}
+</style>
+</head>
+<body>
+<h1>🧘 العادات الذكية</h1>
+<h2>مستوى الشخصية: <span id="level">1</span> | نقاط XP: <span id="xp">0</span></h2>
+<div class="xp-bar"><div class="xp-fill" id="xpFill"></div></div>
+
+<input id="habitInput" placeholder="أضف عادة جديدة">
+<button onclick="addHabit()">أضف العادة</button>
+<div id="habits"></div>
+
+<script>
+let xp=parseInt(localStorage.getItem('xp')||'0');
+let level=parseInt(localStorage.getItem('level')||'1');
+function updateXP(){
+  document.getElementById('xp').innerText=xp;
+  document.getElementById('level').innerText=level;
+  document.getElementById('xpFill').style.width=Math.min((xp%100),100)+'%';
+}
+function gainXP(amount){
+  xp+=amount;
+  if(xp>=level*100){ level++; xp=xp-(level-1)*100; alert(`🎉 ارتقيت إلى المستوى ${level}!`);}
+  localStorage.setItem('xp',xp);
+  localStorage.setItem('level',level);
+  updateXP();
+}
+function renderHabits(){
+  const container=document.getElementById('habits');
+  container.innerHTML='';
+  let habits=JSON.parse(localStorage.getItem('habits')||'[]');
+  habits.forEach((h,i)=>{
+    const div=document.createElement('div');
+    div.className='habit';
+    div.innerHTML=`${h}<div><button onclick="deleteHabit(${i})">حذف</button></div>`;
+    container.appendChild(div);
+  });
+}
+function addHabit(){
+  const input=document.getElementById('habitInput').value.trim();
+  if(!input) return;
+  let habits=JSON.parse(localStorage.getItem('habits')||'[]');
+  habits.push(input);
+  localStorage.setItem('habits',JSON.stringify(habits));
+  document.getElementById('habitInput').value='';
+  renderHabits();
+  gainXP(10);
+}
+function deleteHabit(i){
+  let habits=JSON.parse(localStorage.getItem('habits')||'[]');
+  habits.splice(i,1);
+  localStorage.setItem('habits',JSON.stringify(habits));
+  renderHabits();
+}
+window.onload=()=>{renderHabits(); updateXP();}
+</script>
+</body>
+</html>

@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<title>المدرب الذكي السياقي</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<style>
+body {margin:0; font-family:'Segoe UI',Tahoma,sans-serif; background:#0a1a2b; color:#fff; padding:20px;}
+h1 {color:#0ff; text-align:center;}
+.nav {background:#111; padding:10px; text-align:center;}
+.nav a {margin:0 10px; color:#0ff; text-decoration:none;}
+#controls {text-align:center; margin-top:10px;}
+select, button {padding:5px 15px; margin:5px; border:none; border-radius:10px; cursor:pointer;}
+button {background:#0ff; color:#000;}
+button:hover, select:hover {opacity:0.8;}
+#adviceList {margin-top:20px;}
+.advice {background:rgba(0,255,204,0.1); padding:10px; border-radius:10px; margin:10px 0; white-space:pre-wrap;}
+#adviceBox {margin-top:15px; padding:10px; background:rgba(0,255,204,0.05); border-radius:10px; height:250px; overflow-y:auto;}
+</style>
+</head>
+<body>
+
+<div class="nav">
+  <a href="index.html">الرئيسية</a>
+  <a href="weekly.html">البرنامج الأسبوعي</a>
+  <a href="tasks.html">المهام اليومية</a>
+  <a href="habits.html">العادات</a>
+  <a href="coach.html">المدرب الذكي</a>
+  <a href="news.html">الأخبار</a>
+</div>
+
+<h1>🤖 المدرب الذكي السياقي</h1>
+
+<div id="controls">
+  <select id="placeSelect">
+    <option value="">اختر المكان الحالي</option>
+    <option value="home">المنزل</option>
+    <option value="class">القسم</option>
+    <option value="edge">الحافة</option>
+    <option value="library">المكتبة</option>
+    <option value="work">العمل</option>
+    <option value="travel">السفر</option>
+  </select>
+  <button onclick="generateAdvice()">عرض النصائح</button>
+  <button onclick="readAdvice()">📢 قراءة صوتية</button>
+  <button onclick="stopReading()">⏹️ إيقاف القراءة</button>
+  <button onclick="translateAdvice()">🌐 ترجمة النصائح</button>
+</div>
+
+<div id="adviceList"></div>
+<div id="adviceBox" placeholder="ستظهر هنا النصائح التفصيلية حسب المكان"></div>
+
+<script>
+let currentUtterances = [];
+
+// ==========================================
+// قاعدة النصائح حسب المكان
+let adviceData = {
+  home:[
+    "🏠 المنزل:\n- الصواب: الراحة، النوم، القراءة، التأمل.\n- الخطأ: السهر بلا هدف، التوتر.\n- خطوات: استيقظ مبكرًا، خطط ليومك، اقرأ 30 دقيقة.\n- الفائدة: تحسين الصحة الجسدية والنفسية، تعزيز التركيز."
+  ],
+  class:[
+    "🏫 القسم:\n- الصواب: الصمت، التركيز، تدوين الملاحظات.\n- الخطأ: التحدث بلا داعي، عدم الانتباه.\n- خطوات: اجلس في الصف الأمامي، ركز على المعلم، سجل الملاحظات.\n- الفائدة: تثبيت المعلومات، زيادة الأداء الدراسي."
+  ],
+  edge:[
+    "🪜 الحافة:\n- الصواب: النوم، الاسترخاء، الصمت.\n- الخطأ: التفكير المفرط، القلق.\n- خطوات: اجلس أو استلقِ في مكان هادئ، أغمض عينيك، تنفس بعمق.\n- الفائدة: تهدئة العقل، تجنب الإرهاق النفسي."
+  ],
+  library:[
+    "📚 المكتبة:\n- الصواب: الصمت التام، التركيز، تدوين الملاحظات.\n- الخطأ: الكلام بصوت عالٍ، التشتت.\n- خطوات: اختر مكان هادئ، ركز على الدراسة، استخدم قلم ودفتر.\n- الفائدة: تثبيت المعلومات وزيادة الإنتاجية الدراسية."
+  ],
+  work:[
+    "💼 العمل:\n- الصواب: إنتاجية عالية، الالتزام بالمهام، التعاون.\n- الخطأ: المماطلة، التشتت.\n- خطوات: خطط مهام اليوم، ركز على الأولويات، تواصل بفعالية.\n- الفائدة: تحسين الأداء، كسب الثقة، تطوير المسار المهني."
+  ],
+  travel:[
+    "✈️ السفر:\n- الصواب: مراقبة البيئة، التعلم من التجارب، تسجيل الأفكار.\n- الخطأ: الانشغال بالهاتف بلا هدف.\n- خطوات: دوّن الملاحظات، صور الأماكن المهمة، تعلم شيئًا جديدًا.\n- الفائدة: اكتساب خبرات جديدة، تحسين الثقافة والمعرفة."
+  ]
+};
+
+// ==========================================
+// توليد النصائح حسب المكان
+function generateAdvice(){
+  const select = document.getElementById('placeSelect');
+  const place = select.value;
+  if(!place) { alert('اختر المكان أولاً'); return; }
+  const adviceList = adviceData[place] || ["لا توجد نصائح لهذا المكان بعد."];
+  
+  // حفظ النصائح
+  let saved = JSON.parse(localStorage.getItem('contextAdvices')||'[]');
+  adviceList.forEach(a=>saved.push(a));
+  localStorage.setItem('contextAdvices', JSON.stringify(saved));
+  
+  displayAdvices();
+}
+
+// ==========================================
+// عرض النصائح
+function displayAdvices(){
+  const listDiv = document.getElementById('adviceList');
+  const box = document.getElementById('adviceBox');
+  const saved = JSON.parse(localStorage.getItem('contextAdvices')||'[]');
+  listDiv.innerHTML = '';
+  let allText = '';
+  saved.forEach((item,i)=>{
+    const div = document.createElement('div');
+    div.className = 'advice';
+    div.innerHTML = `<strong>نصيحة ${i+1}:</strong> ${item} <button onclick="deleteAdvice(${i})">حذف</button>`;
+    listDiv.appendChild(div);
+    allText += `نصيحة ${i+1}:\n${item}\n----------------------------------\n`;
+  });
+  box.innerText = allText;
+}
+
+// ==========================================
+// حذف نصيحة
+function deleteAdvice(index){
+  let saved = JSON.parse(localStorage.getItem('contextAdvices')||'[]');
+  saved.splice(index,1);
+  localStorage.setItem('contextAdvices', JSON.stringify(saved));
+  displayAdvices();
+}
+
+// ==========================================
+// قراءة النصائح صوتيًا
+function readAdvice(){
+  stopReading();
+  const saved = JSON.parse(localStorage.getItem('contextAdvices')||'[]');
+  saved.forEach(item=>{
+    const utterance = new SpeechSynthesisUtterance(item);
+    utterance.lang = 'ar-SA';
+    speechSynthesis.speak(utterance);
+    currentUtterances.push(utterance);
+  });
+}
+
+// ==========================================
+// إيقاف القراءة
+function stopReading(){
+  speechSynthesis.cancel();
+  currentUtterances = [];
+}
+
+// ==========================================
+// ترجمة النصائح
+function translateAdvice(){
+  const box = document.getElementById('adviceBox');
+  const text = encodeURIComponent(box.innerText);
+  window.open(`https://translate.google.com/?sl=auto&tl=ar&text=${text}&op=translate`, '_blank');
+}
+
+// ==========================================
+// عند فتح الصفحة، عرض النصائح المحفوظة
+window.onload = () => { displayAdvices(); }
+</script>
+
+</body>
+</html>
